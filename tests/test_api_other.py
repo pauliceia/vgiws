@@ -48,6 +48,8 @@ class TestAPIValidateEmail(TestCase):
         token = 'eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJ1c2VyX2lkIjoxMDA1fQ.XbibygDhgaF0x3w50wI8UWfK8u1I2vrMlfPBa5y-Z4o'
         user_id = 1005
 
+        self.tester.auth_login("admin@admin.com", "admin")
+
         # a user is with a invalidated email
         user = self.tester.api_user(user_id=user_id)
         self.assertEqual(user["features"][0]["properties"]["is_email_valid"], False)
@@ -64,6 +66,8 @@ class TestAPIValidateEmail(TestCase):
 
         user = self.tester.api_user(user_id=user_id)
         self.assertEqual(user["features"][0]["properties"]["is_email_valid"], False)
+
+        self.tester.auth_logout()
 
 
 class TestAPIValidateEmailErrors(TestCase):

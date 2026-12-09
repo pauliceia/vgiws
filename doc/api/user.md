@@ -15,7 +15,8 @@ This method gets users from DB. If you doesn't put any parameter, so will return
     - Get users by name: http://localhost:8888/api/user/?name=Joao
     - Get user by email: http://localhost:8888/api/user/?email=joao@mail.com
     - Get user by username: http://localhost:8888/api/user/?username=jose
-- Send:
+- Send (in Header):
+    - Send an "Authorization" header with a valid administrator Token.
 - Response: a JSON that contains the selected resources. Example:
     ```javascript
     {
@@ -34,7 +35,38 @@ This method gets users from DB. If you doesn't put any parameter, so will return
     ```
 - Error codes:
     - 400 (Bad Request): Invalid parameter.
+    - 401 (Unauthorized): A valid `Authorization` header is necessary!
+    - 403 (Forbidden): The administrator is who can use this resource.
     - 500 (Internal Server Error): Problem when get a user. Please, contact the administrator.
+- Notes:
+
+
+### GET /api/collaborators/?\<params>
+
+This method gets users available to be added as layer collaborators, returning only `user_id` and `username`.
+- Parameters:
+    - search (optional): case-insensitive substring filter on `username` (at most 40 characters).
+- Examples:
+    - Get all collaborators: http://localhost:8888/api/collaborators/
+    - Filter collaborators by username: http://localhost:8888/api/collaborators/?search=mig
+- Send (in Header):
+    - Send an "Authorization" header with a valid Token.
+- Response: a JSON that contains the matching users. Example:
+    ```javascript
+    {
+        'type': 'FeatureCollection',
+        'features': [
+            {
+                'type': 'User',
+                'properties': {'user_id': 1003, 'username': 'miguel'}
+            },
+        ]
+    }
+    ```
+- Error codes:
+    - 400 (Bad Request): Search must contain at most 40 characters.
+    - 401 (Unauthorized): A valid `Authorization` header is necessary!
+    - 500 (Internal Server Error): Problem when get a resource. Please, contact the administrator.
 - Notes:
 
 

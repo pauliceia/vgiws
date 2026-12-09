@@ -88,7 +88,9 @@ class TestAPIUser(TestCase):
             ]
         }
 
+        self.tester.auth_login("admin@admin.com", "admin")
         self.tester.api_user(expected_at_least=expected_at_least)
+        self.tester.auth_logout()
 
     def test_get_api_user_return_user_by_user_id(self):
         expected = {
@@ -102,7 +104,9 @@ class TestAPIUser(TestCase):
             'type': 'FeatureCollection'
         }
 
+        self.tester.auth_login("admin@admin.com", "admin")
         self.tester.api_user(expected, user_id="1002")
+        self.tester.auth_logout()
 
     def test_get_api_user_return_users_by_name(self):
         expected = {
@@ -135,7 +139,9 @@ class TestAPIUser(TestCase):
             ]
         }
 
+        self.tester.auth_login("admin@admin.com", "admin")
         self.tester.api_user(expected, name="êL")
+        self.tester.auth_logout()
 
     def test_get_api_user_return_users_by_email(self):
         expected = {
@@ -152,7 +158,9 @@ class TestAPIUser(TestCase):
             ]
         }
 
+        self.tester.auth_login("admin@admin.com", "admin")
         self.tester.api_user(expected, email="rafael@admin.com")
+        self.tester.auth_logout()
 
     def test_get_api_user_return_users_by_username(self):
         expected = {
@@ -169,13 +177,35 @@ class TestAPIUser(TestCase):
             ]
         }
 
+        self.tester.auth_login("admin@admin.com", "admin")
         self.tester.api_user(expected, username="miguel")
+        self.tester.auth_logout()
 
     def test_get_api_user_return_zero_resources(self):
         expected = {'type': 'FeatureCollection', 'features': []}
 
+        self.tester.auth_login("admin@admin.com", "admin")
         self.tester.api_user(expected, user_id="999")
         self.tester.api_user(expected, user_id="998")
+        self.tester.auth_logout()
+
+    def test_get_api_collaborators(self):
+        self.tester.auth_login("miguel@admin.com", "miguel")
+
+        expected_search = {
+            'type': 'FeatureCollection',
+            'features': [
+                {'type': 'User', 'properties': {'user_id': 1003, 'username': 'miguel'}}
+            ]
+        }
+        self.tester.api_collaborators(expected_search, search="MIG")
+
+        all_collaborators = self.tester.api_collaborators()
+        self.assertGreaterEqual(len(all_collaborators["features"]), 8)
+        for feature in all_collaborators["features"]:
+            self.assertEqual(set(feature["properties"].keys()), {"user_id", "username"})
+
+        self.tester.auth_logout()
 
     # user - create, update and delete
 
@@ -210,8 +240,10 @@ class TestAPIUser(TestCase):
         self.tester.api_validate_email(token)
 
         # now the user is with the validated email
+        self.tester.auth_login("admin@admin.com", "admin")
         user = self.tester.api_user(user_id=user_id)
         self.assertEqual(user["features"][0]["properties"]["is_email_valid"], True)
+        self.tester.auth_logout()
 
         ####################################################################################################
 
@@ -229,6 +261,14 @@ class TestAPIUser(TestCase):
         resource["properties"]["receive_notification_by_email"] = True
         self.tester.api_user_update(resource)
 
+        # logout with the created user
+        self.tester.auth_logout()
+
+        ##################################################
+        # log in with a admin user (who can read/update/delete a user)
+        ##################################################
+        self.tester.auth_login("admin@admin.com", "admin")
+
         ##################################################
         # check if the resource was modified
         ##################################################
@@ -236,14 +276,6 @@ class TestAPIUser(TestCase):
 
         expected_resource = {'type': 'FeatureCollection', 'features': [resource]}
         self.tester.api_user(expected_at_least=expected_resource, user_id=resource["properties"]["user_id"])
-
-        # logout with the created user
-        self.tester.auth_logout()
-
-        ##################################################
-        # log in with a admin user (who can update/delete a user)
-        ##################################################
-        self.tester.auth_login("admin@admin.com", "admin")
 
         ##################################################
         # update the user with a admin
@@ -278,11 +310,29 @@ class TestAPIUserErrors(TestCase):
     # user errors - get
 
     def test_get_api_user_error_400_bad_request(self):
+        self.tester.auth_login("admin@admin.com", "admin")
         self.tester.api_user_error_400_bad_request(user_id="abc")
         self.tester.api_user_error_400_bad_request(user_id=0)
         self.tester.api_user_error_400_bad_request(user_id=-1)
         self.tester.api_user_error_400_bad_request(user_id="-1")
         self.tester.api_user_error_400_bad_request(user_id="0")
+        self.tester.auth_logout()
+
+    def test_get_api_user_error_401_unauthorized(self):
+        self.tester.api_user_error_401_unauthorized()
+
+    def test_get_api_user_error_403_forbidden(self):
+        self.tester.auth_login("miguel@admin.com", "miguel")
+        self.tester.api_user_error_403_forbidden()
+        self.tester.auth_logout()
+
+    def test_get_api_collaborators_error_401_unauthorized(self):
+        self.tester.api_collaborators_error_401_unauthorized()
+
+    def test_get_api_collaborators_error_400_bad_request(self):
+        self.tester.auth_login("miguel@admin.com", "miguel")
+        self.tester.api_collaborators_error_400_bad_request(search="a" * 41)
+        self.tester.auth_logout()
 
     # user errors - create
 

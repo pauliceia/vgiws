@@ -166,12 +166,12 @@ class PGSQLConnection:
 
         self.__PGSQL_CONNECTION__.rollback()
 
-    def execute(self, query, is_transaction=False, is_sql_file=False):
+    def execute(self, query, is_transaction=False, is_sql_file=False, params=None):
         # open database connection
         self.__connect__(self.__DB_CONNECTION__)
 
         try:
-            self.__PGSQL_CURSOR__.execute(query)
+            self.__PGSQL_CURSOR__.execute(query, params)
 
             # if query is a transaction statement, then commit the changes
             if is_transaction:
@@ -271,6 +271,31 @@ class PGSQLConnection:
     ################################################################################
     # USER
     ################################################################################
+
+    def get_collaborators(self, search):
+        query = """
+            SELECT jsonb_build_object(
+                'type', 'FeatureCollection',
+                'features', COALESCE(
+                    jsonb_agg(
+                        jsonb_build_object(
+                            'type', 'User',
+                            'properties', jsonb_build_object(
+                                'user_id', user_id,
+                                'username', username
+                            )
+                        )
+                        ORDER BY username
+                    ),
+                    '[]'::jsonb
+                )
+            ) AS row_to_json
+            FROM pauliceia_user
+            WHERE strpos(lower(username), lower(%s)) > 0
+        """
+
+        result = self.execute(query, params=(search,))
+        return result["row_to_json"]
 
     def get_users(self, user_id=None, username=None, name=None, email=None, password=None):
         # the id have to be a int
@@ -1124,6 +1149,34 @@ class PGSQLConnection:
 
         return results_of_query
 
+    def get_layer_authors(self):
+        query = """
+            SELECT jsonb_build_object(
+                'type', 'FeatureCollection',
+                'features', COALESCE(
+                    jsonb_agg(
+                        jsonb_build_object(
+                            'type', 'LayerAuthor',
+                            'properties', jsonb_build_object(
+                                'layer_id', ul.layer_id,
+                                'user_id', ul.user_id,
+                                'name', u.name,
+                                'is_the_creator', ul.is_the_creator
+                            )
+                        )
+                        ORDER BY ul.layer_id, ul.user_id
+                    ),
+                    '[]'::jsonb
+                )
+            ) AS row_to_json
+            FROM user_layer AS ul
+            JOIN pauliceia_user AS u
+                ON u.user_id = ul.user_id;
+        """
+
+        result = self.execute(query)
+        return result["row_to_json"]
+
     def create_user_layer(self, resource_json, user_id):
         p = resource_json["properties"]
 
@@ -1642,22 +1695,29 @@ class PGSQLConnection:
         query = """
             SELECT jsonb_build_object(
                 'type', 'FeatureCollection',
-                'features',   jsonb_agg(jsonb_build_object(
-                    'type',       'Notification',
+                'features', jsonb_agg(jsonb_build_object(
+                    'type', 'Notification',
                     'properties', json_build_object(
-                        'notification_id',     notification_id,
-                        'description',      description,
-                        'created_at',   to_char(created_at, 'YYYY-MM-DD HH24:MI:SS'),
-                        'is_denunciation',  is_denunciation,
-                        'user_id_creator',     user_id_creator,
-                        'layer_id',      layer_id,
-                        'keyword_id',  keyword_id,
-                        'notification_id_parent',  notification_id_parent
+                        'notification_id', n.notification_id,
+                        'description', n.description,
+                        'created_at', to_char(n.created_at, 'YYYY-MM-DD HH24:MI:SS'),
+                        'is_denunciation', n.is_denunciation,
+                        'user_id_creator', n.user_id_creator,
+                        'layer_id', n.layer_id,
+                        'keyword_id', n.keyword_id,
+                        'notification_id_parent', n.notification_id_parent,
+                        'author_name',
+                            CASE WHEN n.is_denunciation IS FALSE
+                                 THEN u.name ELSE NULL END,
+                        'author_picture',
+                            CASE WHEN n.is_denunciation IS FALSE
+                                 THEN u.picture ELSE NULL END
                     )
-                ))
+                ) ORDER BY n.created_at DESC, n.notification_id DESC)
             ) AS row_to_json
-            FROM
-            {0}
+            FROM (SELECT * FROM {0}) AS n
+            LEFT JOIN pauliceia_user AS u
+                ON u.user_id = n.user_id_creator
         """.format(subquery)
 
         results_of_query = self.execute(query)
