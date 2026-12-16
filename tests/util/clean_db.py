@@ -80,16 +80,23 @@ def prepare_test_db_before_tests(arguments):
         PGSQLConn = PGSQLConnection.get_instance(False, True)
 
     # open the schema file and the insert file, both to edit the DB
+    is_debug = "--debug" in arguments and arguments["--debug"] is True
+
     with open(__PATH_SQL_SCHEMA_FILE__, 'r') as schema_file, \
             open(__PATH_SQL_TRIGGER_FILE__, 'r') as trigger_file, \
-                open(__PATH_SQL_INSERT_FILE__, 'r') as insert_file, \
-                    open(__PATH_SQL_INSERT_FILE_PRODUCTION__, 'r') as insert_file_production:
+                open(__PATH_SQL_INSERT_FILE__, 'r') as insert_file:
 
         # get the data of files
         schema_data = schema_file.read()
         trigger_data = trigger_file.read()
         insert_data = insert_file.read()
-        insert_file_production = insert_file_production.read()
+
+        # the production file is private (files/db/sql/secreto/), so it is
+        # only opened when it is really needed (i.e. outside debug mode)
+        insert_file_production = ""
+        if not is_debug:
+            with open(__PATH_SQL_INSERT_FILE_PRODUCTION__, 'r') as f:
+                insert_file_production = f.read()
 
         # cleaning and arranging the files
         schema_data = remove_comments_from_sql_file(schema_data)
@@ -121,8 +128,20 @@ def prepare_test_db_before_tests(arguments):
 
 
 def are_you_sure_to_clean_database(arguments):
-    # if is in debug mode, so ok
+    # if is in debug mode, there is no confirmation, so only allow a test database
+    # (its name must end with "_test"), to avoid cleaning a real database by mistake
     if "--debug" in arguments and arguments["--debug"] is True:
+        from settings.db_settings import __DEBUG_PGSQL_CONNECTION_SETTINGS__
+        database = __DEBUG_PGSQL_CONNECTION_SETTINGS__.get("DATABASE", "")
+
+        if not database.endswith("_test"):
+            print("\nThe debug mode cleans the database without confirmation, so it only works with "
+                  "a test database (name ending with \"_test\").")
+            print("The debug settings point to \"{0}\". Check __DEBUG_PGSQL_CONNECTION_SETTINGS__ "
+                  "in settings/db_settings.py.".format(database))
+            print("Bye!")
+            return False
+
         return True
 
     option = input("\nAre you sure that you want to CLEAN THE DATABASE? (s/n): ")
