@@ -96,6 +96,29 @@ class TestAPIUserLayer(TestCase):
 
         self.tester.api_user_layer(expected)
 
+    def test_get_api_layer_authors(self):
+        expected = {
+            'type': 'FeatureCollection',
+            'features': [
+                {'type': 'LayerAuthor', 'properties': {'layer_id': 1001, 'user_id': 1001, 'name': 'Administrator', 'is_the_creator': True}},
+                {'type': 'LayerAuthor', 'properties': {'layer_id': 1001, 'user_id': 1002, 'name': 'Rodrigo', 'is_the_creator': False}},
+                {'type': 'LayerAuthor', 'properties': {'layer_id': 1002, 'user_id': 1001, 'name': 'Administrator', 'is_the_creator': True}},
+                {'type': 'LayerAuthor', 'properties': {'layer_id': 1002, 'user_id': 1004, 'name': 'Rafael', 'is_the_creator': False}},
+                {'type': 'LayerAuthor', 'properties': {'layer_id': 1003, 'user_id': 1001, 'name': 'Administrator', 'is_the_creator': False}},
+                {'type': 'LayerAuthor', 'properties': {'layer_id': 1003, 'user_id': 1003, 'name': 'Miguel', 'is_the_creator': True}},
+                {'type': 'LayerAuthor', 'properties': {'layer_id': 1003, 'user_id': 1006, 'name': None, 'is_the_creator': False}},
+                {'type': 'LayerAuthor', 'properties': {'layer_id': 1003, 'user_id': 1007, 'name': None, 'is_the_creator': False}},
+                {'type': 'LayerAuthor', 'properties': {'layer_id': 1004, 'user_id': 1003, 'name': 'Miguel', 'is_the_creator': True}},
+                {'type': 'LayerAuthor', 'properties': {'layer_id': 1004, 'user_id': 1007, 'name': None, 'is_the_creator': False}},
+                {'type': 'LayerAuthor', 'properties': {'layer_id': 1004, 'user_id': 1008, 'name': None, 'is_the_creator': False}},
+                {'type': 'LayerAuthor', 'properties': {'layer_id': 1005, 'user_id': 1007, 'name': None, 'is_the_creator': True}},
+                {'type': 'LayerAuthor', 'properties': {'layer_id': 1006, 'user_id': 1007, 'name': None, 'is_the_creator': True}},
+                {'type': 'LayerAuthor', 'properties': {'layer_id': 1006, 'user_id': 1008, 'name': None, 'is_the_creator': False}},
+            ]
+        }
+
+        self.tester.api_layer_authors(expected)
+
     def test_get_api_user_layer_return_user_layer_by_layer_id(self):
         expected = {
             'features': [

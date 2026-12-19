@@ -223,6 +223,32 @@ This method remove a user from a layer.
 - Notes:
 
 
+### GET /api/layer_authors/
+
+This method gets layer author display data for all `user_layer` associations.
+
+- Parameters:
+- Examples:
+    - Get all layer authors: http://localhost:8888/api/layer_authors/
+- Send (in Body):
+- Send (in Header):
+- Response: a JSON that contains the layer authors. Example:
+    ```javascript
+    {
+        'type': 'FeatureCollection',
+        'features': [
+            {
+                'type': 'LayerAuthor',
+                'properties': {'layer_id': 1001, 'user_id': 1001, 'name': 'Administrator', 'is_the_creator': True}
+            },
+        ]
+    }
+    ```
+- Error codes:
+    - 500 (Internal Server Error): Problem when get a resource. Please, contact the administrator.
+- Notes:
+
+
 
 ## Layer_follower
 

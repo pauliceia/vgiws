@@ -30,7 +30,8 @@ This method gets notifications from DB. If you doesn't put any parameter, so wil
                 'type': 'Notification',
                 'properties': {'notification_id': 1011, 'is_denunciation': False, 'keyword_id': None,
                                'user_id_creator': 1003, 'notification_id_parent': 1010, 'layer_id': None,
-                               'description': 'Obrigado pelo aviso.', 'created_at': '2017-03-01 00:00:00'}
+                               'description': 'Obrigado pelo aviso.', 'created_at': '2017-03-01 00:00:00',
+                               'author_name': 'Miguel', 'author_picture': ''}
             },
         ],
         'type': 'FeatureCollection'
@@ -40,6 +41,7 @@ This method gets notifications from DB. If you doesn't put any parameter, so wil
     - 400 (Bad Request): Invalid parameter.
     - 500 (Internal Server Error): Problem when get a feature. Please, contact the administrator.
 - Notes:
+    - `author_name` and `author_picture` are returned as `null` when `is_denunciation` is `True`.
 
 
 ### POST /api/notification/create/

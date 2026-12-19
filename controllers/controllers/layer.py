@@ -6,11 +6,20 @@
 """
 
 
-from ..base import BaseHandlerLayer, BaseHandlerUserLayer, BaseHandlerLayerFollower
-from modules.common import auth_non_browser_based
+from ..base import BaseHandler, BaseHandlerLayer, BaseHandlerUserLayer, BaseHandlerLayerFollower
+from modules.common import auth_non_browser_based, catch_generic_exception
 
 
 # LAYER
+
+class APILayerAuthors(BaseHandler):
+
+    urls = [r"/api/layer_authors/?"]
+
+    @catch_generic_exception
+    def get(self):
+        result = self.PGSQLConn.get_layer_authors()
+        self.write(result)
 
 class APILayer(BaseHandlerLayer):
 

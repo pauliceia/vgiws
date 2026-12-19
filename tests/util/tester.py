@@ -349,7 +349,8 @@ class UtilTester:
     def api_user(self, expected=None, expected_at_least=None, **arguments):
         arguments = get_url_arguments(**arguments)
 
-        response = self.session.get(self.URL + '/api/user/{0}'.format(arguments))
+        response = self.session.get(self.URL + '/api/user/{0}'.format(arguments),
+                                    headers=self.headers)
 
         self.ut_self.assertEqual(response.status_code, 200)
 
@@ -402,9 +403,73 @@ class UtilTester:
     def api_user_error_400_bad_request(self, **arguments):
         arguments = get_url_arguments(**arguments)
 
-        response = self.session.get(self.URL + '/api/user/{0}'.format(arguments))
+        response = self.session.get(self.URL + '/api/user/{0}'.format(arguments),
+                                    headers=self.headers)
 
         self.ut_self.assertEqual(response.status_code, 400)
+
+    def api_user_error_401_unauthorized(self, **arguments):
+        arguments = get_url_arguments(**arguments)
+
+        response = self.session.get(self.URL + '/api/user/{0}'.format(arguments),
+                                    headers=self.headers)
+
+        self.ut_self.assertEqual(response.status_code, 401)
+
+    def api_user_error_403_forbidden(self, **arguments):
+        arguments = get_url_arguments(**arguments)
+
+        response = self.session.get(self.URL + '/api/user/{0}'.format(arguments),
+                                    headers=self.headers)
+
+        self.ut_self.assertEqual(response.status_code, 403)
+
+    def api_collaborators(self, expected=None, expected_at_least=None, **arguments):
+        arguments = get_url_arguments(**arguments)
+
+        response = self.session.get(self.URL + '/api/collaborators/{0}'.format(arguments),
+                                    headers=self.headers)
+
+        self.ut_self.assertEqual(response.status_code, 200)
+
+        resulted = loads(response.text)
+
+        if expected is not None:
+            self.ut_self.assertEqual(expected, resulted)
+        elif expected_at_least is not None:
+            self.compare_expected_at_least_with_resulted(expected_at_least, resulted)
+
+        return resulted
+
+    def api_collaborators_error_400_bad_request(self, **arguments):
+        arguments = get_url_arguments(**arguments)
+
+        response = self.session.get(self.URL + '/api/collaborators/{0}'.format(arguments),
+                                    headers=self.headers)
+
+        self.ut_self.assertEqual(response.status_code, 400)
+
+    def api_collaborators_error_401_unauthorized(self, **arguments):
+        arguments = get_url_arguments(**arguments)
+
+        response = self.session.get(self.URL + '/api/collaborators/{0}'.format(arguments),
+                                    headers=self.headers)
+
+        self.ut_self.assertEqual(response.status_code, 401)
+
+    def api_layer_authors(self, expected=None, expected_at_least=None):
+        response = self.session.get(self.URL + '/api/layer_authors/')
+
+        self.ut_self.assertEqual(response.status_code, 200)
+
+        resulted = loads(response.text)
+
+        if expected is not None:
+            self.ut_self.assertEqual(expected, resulted)
+        elif expected_at_least is not None:
+            self.compare_expected_at_least_with_resulted(expected_at_least, resulted)
+
+        return resulted
 
     # user errors - create
 
